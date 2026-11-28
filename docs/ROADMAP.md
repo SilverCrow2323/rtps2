@@ -160,3 +160,9 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 ## M6.16 next steps
 1. Connect game-library metadata to cover paths, add bounded image decoding and stable artwork keys, and route updates through the four-slot cache.
 2. Run the NEXUS ELF in PCSX2 and on PAL/NTSC hardware; record boot, display mode, controller mapping, atlas/cover appearance, frame pacing and input latency before increasing VRAM use.
+
+## Evening integration evidence — 2026-11-28
+
+- Verified [host workflow run #46164939600](https://github.com/SilverCrow2323/rtps2/actions/runs/46164939600) on commit `18d64d2`.
+- Passed: Python unit/compile checks, PCSX2 launcher syntax and argument/fallback tests, native navigation and game-catalog tests, explicit System-action confirmation, fileXio adapter tests, read-only game-library scanner, cover-cache LRU policy, atlas format/digest regression, SHA-256 regression and PS2SDK-stubbed native shell C syntax.
+- Release gate still open: PCSX2 visual/gameplay validation and physical PS2/PSBBN testing are not represented by these host checks.
