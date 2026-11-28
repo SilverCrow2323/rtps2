@@ -62,6 +62,21 @@ class StagingPathComponentTests(unittest.TestCase):
 
             self.assertTrue(stage.is_dir())
 
+    def test_removal_rejects_symlinked_root_itself(self):
+        with tempfile.TemporaryDirectory() as td:
+            base = Path(td)
+            root = base / "real-cache"
+            root.mkdir()
+            stage = root / "nexus-stage-keep"
+            stage.mkdir()
+            alias = base / "cache-alias"
+            alias.symlink_to(root, target_is_directory=True)
+
+            with self.assertRaisesRegex(StagingError, "path contains a symbolic link"):
+                remove_staged_package(alias / stage.name, alias)
+
+            self.assertTrue(stage.is_dir(), "refused removal must preserve staged data")
+
     def test_removal_rejects_symlinked_candidate_ancestor(self):
         with tempfile.TemporaryDirectory() as td:
             base = Path(td)
