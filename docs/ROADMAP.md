@@ -169,4 +169,5 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 
 ## Evening hardening — 2026-11-28
 
-The NEXUS staging suite now covers removal through a symlinked staging-root path and asserts that the real staged directory remains intact. This is a host-filesystem safety gate only; it does not authorize writes to PS2 storage or prove PS2 hardware behavior.
+- The NEXUS staging suite now covers removal through a symlinked root and proves the real staged directory remains intact. The `python-tests` workflow passed. This is host filesystem safety evidence, not PS2 storage or hardware validation.
+- Workflow evidence: [#46181652480](https://github.com/SilverCrow2323/rtps2/actions/runs/46181652480).
