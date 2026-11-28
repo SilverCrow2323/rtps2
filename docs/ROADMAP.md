@@ -166,3 +166,7 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - Verified [host workflow run #46164939600](https://github.com/SilverCrow2323/rtps2/actions/runs/46164939600) on commit `18d64d2`.
 - Passed: Python unit/compile checks, PCSX2 launcher syntax and argument/fallback tests, native navigation and game-catalog tests, explicit System-action confirmation, fileXio adapter tests, read-only game-library scanner, cover-cache LRU policy, atlas format/digest regression, SHA-256 regression and PS2SDK-stubbed native shell C syntax.
 - Release gate still open: PCSX2 visual/gameplay validation and physical PS2/PSBBN testing are not represented by these host checks.
+
+## Evening hardening — 2026-11-28
+
+The NEXUS staging suite now covers removal through a symlinked staging-root path and asserts that the real staged directory remains intact. This is a host-filesystem safety gate only; it does not authorize writes to PS2 storage or prove PS2 hardware behavior.
