@@ -136,5 +136,21 @@ class StagingTests(unittest.TestCase):
                 remove_staged_package(other, root)
 
 
+
+    def test_refuses_staging_root_beneath_symlinked_parent(self):
+        with tempfile.TemporaryDirectory() as td:
+            real_parent = Path(td) / "real-parent"
+            real_parent.mkdir()
+            cache = real_parent / "cache"
+            alias = Path(td) / "alias-parent"
+            try:
+                alias.symlink_to(real_parent, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable on this platform")
+            archive = self.make_zip(td, [("APP/main.elf", PAYLOAD)])
+            with self.assertRaisesRegex(StagingError, "staging root path contains a symbolic link"):
+                stage_zip_package(archive, RECIPE, alias / "cache")
+            self.assertFalse(cache.exists())
+
 if __name__ == "__main__":
     unittest.main()
