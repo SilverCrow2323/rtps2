@@ -15,6 +15,8 @@ typedef struct {
     MockDirectory directories[4];
     unsigned int open_calls;
     unsigned int close_calls;
+    int close_error;
+    int close_error_handle;
 } MockFs;
 
 static void set_entry(NexusScanDirEntry *entry, const char *name,
@@ -63,9 +65,8 @@ static int mock_read(void *opaque, int handle, NexusScanDirEntry *entry)
 static int mock_close(void *opaque, int handle)
 {
     MockFs *fs = (MockFs *)opaque;
-    (void)handle;
     ++fs->close_calls;
-    return 0;
+    return handle == fs->close_error_handle ? fs->close_error : 0;
 }
 
 static void reset_positions(void)
@@ -147,9 +148,48 @@ int main(void)
     assert(nexus_library_scan_root(&ops, &fs, &config, &report) == -9);
     assert(nexus_library_count() == 0U);
 
-    /* Never accept unsafe roots. */
-    strcpy(config.root, "mass:/../SYS-CONF");
-    assert(nexus_library_scan_root(&ops, &fs, &config, &report) < 0);
+    /* Only the three documented, already-mounted roots are accepted. */
+    {
+        static const char *valid_roots[] = {"mass:/", "mmce0:/", "mmce1:/"};
+        static const char *unsafe_roots[] = {
+            "mass:/../SYS-CONF",
+            "mass:/.",
+            "mass:/CD",
+            "mass://",
+            "mass:/CD/..",
+            "mass:/folder\\\\escape",
+            "mass:/folder:other",
+            "mmce0://",
+            "mass:"
+        };
+        unsigned int i;
+        unsigned int opens_before = fs.open_calls;
+        fs.directories[1].read_error = 0;
+        for (i = 0; i < sizeof(unsafe_roots) / sizeof(unsafe_roots[0]); ++i) {
+            strcpy(config.root, unsafe_roots[i]);
+            assert(nexus_library_scan_root(&ops, &fs, &config, &report) < 0);
+            assert(fs.open_calls == opens_before);
+        }
+        for (i = 0; i < sizeof(valid_roots) / sizeof(valid_roots[0]); ++i) {
+            strcpy(config.root, valid_roots[i]);
+            fs.directories[0].path = valid_roots[i];
+            assert(nexus_library_scan_root(&ops, &fs, &config, &report) == 0);
+            assert(report.root_available == 1U);
+        }
+    }
+
+    /* A directory-close error must not commit the staged catalogue batch. */
+    strcpy(config.root, "mass:/");
+    fs.directories[0].path = "mass:/";
+    fs.directories[1].path = "mass:/CD";
+    fs.directories[1].read_error = 0;
+    fs.close_error = -13;
+    fs.close_error_handle = 1;
+    nexus_library_clear();
+    assert(nexus_library_scan_root(&ops, &fs, &config, &report) == -13);
+    assert(report.first_error == -13);
+    assert(nexus_library_count() == 0U);
+    fs.close_error = 0;
 
     reset_positions();
     nexus_library_clear();

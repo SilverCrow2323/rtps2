@@ -32,50 +32,16 @@ static int equal_ascii_ci(const char *a, const char *b)
 
 static int safe_root(const char *root)
 {
-    size_t i, len;
-    int colon = -1;
-    size_t component_start;
-
-    if (root == 0)
-        return 0;
-    len = strlen(root);
-    if (len < 6U || len >= NEXUS_SCAN_ROOT_CAPACITY)
-        return 0;
-
-    for (i = 0; i < len; ++i) {
-        unsigned char c = (unsigned char)root[i];
-        if (c == ':') {
-            if (colon >= 0 || i < 2U)
-                return 0;
-            colon = (int)i;
-            continue;
-        }
-        if (!((c >= 'A' && c <= 'Z') ||
-              (c >= 'a' && c <= 'z') ||
-              (c >= '0' && c <= '9') ||
-              c == '_' || c == '-' || c == '.' || c == '/'))
-            return 0;
-    }
-    if (colon < 0 || (size_t)colon + 1U >= len)
-        return 0;
-    if (root[colon + 1] != '/' &&
-        strchr(root + colon + 1, '/') == 0)
-        return 0;
-
-    component_start = (size_t)colon + 1U;
-    for (i = component_start; i <= len; ++i) {
-        if (root[i] == '/' || root[i] == '\0') {
-            size_t part_len = i - component_start;
-            if ((part_len == 1U && root[component_start] == '.') ||
-                (part_len == 2U && root[component_start] == '.' &&
-                 root[component_start + 1U] == '.'))
-                return 0;
-            component_start = i + 1U;
-        }
-    }
-    return 1;
+    /*
+     * Files exposes only these already-mounted roots. Accepting arbitrary
+     * subpaths here would broaden the adapter contract and make later joins
+     * harder to audit.
+     */
+    return root != 0 &&
+           (strcmp(root, "mass:/") == 0 ||
+            strcmp(root, "mmce0:/") == 0 ||
+            strcmp(root, "mmce1:/") == 0);
 }
-
 static int safe_basename(const char *name)
 {
     size_t i;
