@@ -47,6 +47,17 @@ def _safe_member_name(name: str, is_dir: bool) -> str:
     return "/".join(parts)
 
 
+def _reject_symlink_components(path: os.PathLike[str] | str) -> Path:
+    """Return an absolute lexical path after rejecting symlinks in every component."""
+    absolute = Path(os.path.abspath(os.fspath(path)))
+    current = Path(absolute.anchor)
+    for component in absolute.parts[1:]:
+        current = current / component
+        if current.is_symlink():
+            raise ArchiveInspectionError(f"archive path contains a symbolic link: {current}")
+    return absolute
+
+
 def inspect_zip(
     archive_path: os.PathLike[str] | str,
     *,
@@ -57,7 +68,7 @@ def inspect_zip(
     max_compression_ratio: float = 200.0,
 ) -> dict[str, Any]:
     """Inspect a ZIP fully without extracting it; stream and hash every file."""
-    path = Path(archive_path)
+    path = _reject_symlink_components(archive_path)
     try:
         archive_size = path.stat().st_size
     except OSError as exc:
