@@ -40,7 +40,7 @@ static int safe_root(const char *root)
 
     if (root == 0)
         return 0;
-    terminator = (const char *)memchr(root, '\\0', NEXUS_SCAN_ROOT_CAPACITY);
+    terminator = (const char *)memchr(root, '\0', NEXUS_SCAN_ROOT_CAPACITY);
     if (terminator == 0)
         return 0;
     len = (size_t)(terminator - root);
