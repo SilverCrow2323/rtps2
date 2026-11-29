@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "nexus_library_scan.h"
@@ -10,6 +11,7 @@ typedef struct {
     unsigned int count;
     unsigned int generated;
     unsigned int generated_total;
+    int generate_supported;
     int read_error;
 } MockDirectory;
 
@@ -60,7 +62,10 @@ static int mock_read(void *opaque, int handle, NexusScanDirEntry *entry)
         return dir->read_error;
     if (dir->generated < dir->generated_total) {
         memset(entry, 0, sizeof(*entry));
-        strcpy(entry->name, "ignored.txt");
+        if (dir->generate_supported)
+            (void)snprintf(entry->name, sizeof(entry->name), "GAME_%03u.iso", dir->generated);
+        else
+            strcpy(entry->name, "ignored.txt");
         entry->type = NEXUS_SCAN_ENTRY_FILE;
         entry->size_bytes = 1U;
         ++dir->generated;
@@ -177,6 +182,19 @@ int main(void)
     assert(report.truncated == 1U);
     assert(report.entries_seen == NEXUS_SCAN_MAX_ENTRIES);
     assert(nexus_library_count() == 0U);
+
+    /* A supported-file batch that exceeds the fixed library capacity fails closed. */
+    fs.directories[1].generated = 0;
+    fs.directories[1].generated_total = NEXUS_LIBRARY_CAPACITY + 1U;
+    fs.directories[1].generate_supported = 1;
+    nexus_library_clear();
+    assert(nexus_library_scan_root(&ops, &fs, &config, &report) == NEXUS_SCAN_ERROR_LIMIT);
+    assert(report.truncated == 1U);
+    assert(report.indexed == 0U);
+    assert(nexus_library_count() == 0U);
+    assert(fs.close_calls > 0U);
+    fs.directories[1].generate_supported = 0;
+    fs.directories[1].generated_total = 0;
 
     reset_positions();
     nexus_library_clear();
