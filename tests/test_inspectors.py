@@ -92,6 +92,34 @@ class InspectorTests(unittest.TestCase):
             with self.assertRaises(ArchiveInspectionError):
                 inspect_zip(path)
 
+    def test_rejects_case_collisions_in_parent_components(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = self.make_zip(
+                td,
+                [("APP/one.bin", b"one"), ("app/two.bin", b"two")],
+            )
+            with self.assertRaisesRegex(ArchiveInspectionError, "case-colliding archive path component"):
+                inspect_zip(path)
+
+    def test_rejects_file_directory_prefix_collisions(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = self.make_zip(
+                td,
+                [("payload", b"file"), ("payload/child.bin", b"child")],
+            )
+            with self.assertRaisesRegex(ArchiveInspectionError, "file/directory path collision"):
+                inspect_zip(path)
+
+    def test_allows_implicit_directory_followed_by_explicit_directory(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = self.make_zip(
+                td,
+                [("payload/child.bin", b"child"), ("payload/", b"")],
+            )
+            report = inspect_zip(path)
+            self.assertEqual(report["file_count"], 1)
+            self.assertEqual(report["entries"][0]["path"], "payload/child.bin")
+
     def test_rejects_expanded_size_limit(self):
         with tempfile.TemporaryDirectory() as td:
             path = self.make_zip(td, [("big.bin", b"A" * 4096)])
