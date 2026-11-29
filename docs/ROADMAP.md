@@ -181,3 +181,10 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Add regression tests for parent case collisions, file/directory conflicts and explicit directory records.
 - Evidence: [Host tests #46272249990](https://github.com/SilverCrow2323/rtps2/actions/runs/46272249990) and [native EE build #46272250122](https://github.com/SilverCrow2323/rtps2/actions/runs/46272250122) passed.
 - Remaining gates: PCSX2 visual review, physical PS2/PSBBN validation and native installer work.
+
+## Staging-root parent-path regression — 2026-11-29
+
+- [x] Add a regression for a staging cache reached through a symlinked parent directory.
+- [x] Assert that the real cache directory is not created through the alias when the path is rejected.
+- Evidence: [Python host tests #46276868207](https://github.com/SilverCrow2323/rtps2/actions/runs/46276868207) and [native EE build #46276868203](https://github.com/SilverCrow2323/rtps2/actions/runs/46276868203) passed.
+- The staging cache is a host-side sandbox. No PS2 filesystem, HDD, memory card or boot-critical path was mounted or written.
