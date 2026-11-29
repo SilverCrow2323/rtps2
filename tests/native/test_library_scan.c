@@ -8,6 +8,8 @@ typedef struct {
     const char *path;
     NexusScanDirEntry entries[8];
     unsigned int count;
+    unsigned int generated;
+    unsigned int generated_total;
     int read_error;
 } MockDirectory;
 
@@ -50,14 +52,22 @@ static int mock_read(void *opaque, int handle, NexusScanDirEntry *entry)
     if (handle < 0 || handle >= 4)
         return -1;
     dir = &fs->directories[handle];
-    if (dir->read_error != 0 && positions[handle] >= dir->count)
-        return dir->read_error;
-    if (positions[handle] >= dir->count) {
-        positions[handle] = 0;
-        return 0;
+    if (positions[handle] < dir->count) {
+        *entry = dir->entries[positions[handle]++];
+        return 1;
     }
-    *entry = dir->entries[positions[handle]++];
-    return 1;
+    if (dir->read_error != 0)
+        return dir->read_error;
+    if (dir->generated < dir->generated_total) {
+        memset(entry, 0, sizeof(*entry));
+        strcpy(entry->name, "ignored.txt");
+        entry->type = NEXUS_SCAN_ENTRY_FILE;
+        entry->size_bytes = 1U;
+        ++dir->generated;
+        return 1;
+    }
+    positions[handle] = 0;
+    return 0;
 }
 
 static int mock_close(void *opaque, int handle)
@@ -147,9 +157,26 @@ int main(void)
     assert(nexus_library_scan_root(&ops, &fs, &config, &report) == -9);
     assert(nexus_library_count() == 0U);
 
-    /* Never accept unsafe roots. */
+    /* Never accept unsafe roots or unterminated fixed-size input buffers. */
     strcpy(config.root, "mass:/../SYS-CONF");
     assert(nexus_library_scan_root(&ops, &fs, &config, &report) < 0);
+    {
+        unsigned int open_before = fs.open_calls;
+        memset(config.root, 'A', sizeof(config.root));
+        assert(nexus_library_scan_root(&ops, &fs, &config, &report) < 0);
+        assert(fs.open_calls == open_before);
+    }
+
+    /* A directory with excessive entries is bounded and never commits a partial catalog. */
+    strcpy(config.root, "mass:/");
+    fs.directories[1].read_error = 0;
+    fs.directories[1].generated = 0;
+    fs.directories[1].generated_total = NEXUS_SCAN_MAX_ENTRIES + 1U;
+    nexus_library_clear();
+    assert(nexus_library_scan_root(&ops, &fs, &config, &report) == NEXUS_SCAN_ERROR_LIMIT);
+    assert(report.truncated == 1U);
+    assert(report.entries_seen == NEXUS_SCAN_MAX_ENTRIES);
+    assert(nexus_library_count() == 0U);
 
     reset_positions();
     nexus_library_clear();
