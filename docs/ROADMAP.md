@@ -188,3 +188,10 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Assert that the real cache directory is not created through the alias when the path is rejected.
 - Evidence: [Python host tests #46276868207](https://github.com/SilverCrow2323/rtps2/actions/runs/46276868207) and [native EE build #46276868203](https://github.com/SilverCrow2323/rtps2/actions/runs/46276868203) passed.
 - The staging cache is a host-side sandbox. No PS2 filesystem, HDD, memory card or boot-critical path was mounted or written.
+
+## NEXUS staging-root safety verification — 2026-11-29
+
+- [x] Run host unit tests and compile checks for the current staging-root symlink guard.
+- [x] Verify PCSX2 launcher syntax/arguments, native navigation/catalogue models, explicit System confirmation, fileXio adapter, read-only library scanning, cover-cache LRU, atlas/digest and SHA-256 regressions.
+- Evidence: [host CI run #46277037323](https://github.com/SilverCrow2323/rtps2/actions/runs/46277037323) passed.
+- Next gate: PCSX2 visual/boot validation, followed by physical PS2/PSBBN file-system and controller tests. No console test is inferred from host stubs.
