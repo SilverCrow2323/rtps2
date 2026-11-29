@@ -224,7 +224,8 @@ static int stage_entry(const NexusScanConfig *config,
     }
     if (staged_count >= SCAN_STAGE_CAPACITY) {
         report->truncated = 1U;
-        return 0;
+        report->first_error = NEXUS_SCAN_ERROR_LIMIT;
+        return NEXUS_SCAN_ERROR_LIMIT;
     }
 
     memset(&entry, 0, sizeof(entry));
@@ -290,7 +291,12 @@ static int scan_directory(const NexusScanFsOps *ops, void *context,
             return NEXUS_SCAN_ERROR_LIMIT;
         }
         ++report->entries_seen;
-        (void)stage_entry(config, &entry, folder, directory, report);
+        result = stage_entry(config, &entry, folder, directory, report);
+        if (result < 0) {
+            report->first_error = result;
+            (void)ops->close_dir(context, handle);
+            return result;
+        }
     }
 
     close_result = ops->close_dir(context, handle);
