@@ -202,3 +202,12 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Verify PCSX2 launcher syntax/arguments, native navigation/catalogue models, explicit System confirmation, fileXio adapter, read-only library scanning, cover-cache LRU, atlas/digest and SHA-256 regressions.
 - Evidence: [host CI run #46277037323](https://github.com/SilverCrow2323/rtps2/actions/runs/46277037323) passed.
 - Next gate: PCSX2 visual/boot validation, followed by physical PS2/PSBBN file-system and controller tests. No console test is inferred from host stubs.
+
+
+## M6.25 — fail-closed library staging capacity
+
+- [x] Treat the 97th supported item (beyond the fixed 96-entry library capacity) as a scan error rather than silently accepting a truncated prefix.
+- [x] Close the active directory handle and preserve the pre-scan visible catalogue when the staging buffer fills.
+- [x] Add a native regression that generates 97 valid ISO entries and asserts `NEXUS_SCAN_ERROR_LIMIT`, zero indexed rows and no partial catalogue commit.
+- [ ] Verify the updated native EE build and host/native test workflows on this PR head.
+- Physical PS2 FileXio/MMCE/HDD scanning and PCSX2 visual validation remain separate, unclaimed gates.
