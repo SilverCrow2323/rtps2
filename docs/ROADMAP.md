@@ -172,3 +172,12 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 
 - The NEXUS staging suite now covers removal through a symlinked root and proves the real staged directory remains intact. The `python-tests` workflow passed. This is host filesystem safety evidence, not PS2 storage or hardware validation.
 - Workflow evidence: [#46181652480](https://github.com/SilverCrow2323/rtps2/actions/runs/46181652480).
+
+
+## M6.25 — Case-insensitive archive path tree
+
+- [x] Validate each ZIP path component, not only complete member names, to reject case-folded parent-directory collisions.
+- [x] Reject file/directory prefix conflicts before any package staging.
+- [x] Add regression tests for parent case collisions, file/directory conflicts and explicit directory records.
+- Evidence: [Host tests #46272249990](https://github.com/SilverCrow2323/rtps2/actions/runs/46272249990) and [native EE build #46272250122](https://github.com/SilverCrow2323/rtps2/actions/runs/46272250122) passed.
+- Remaining gates: PCSX2 visual review, physical PS2/PSBBN validation and native installer work.
