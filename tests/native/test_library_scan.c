@@ -164,6 +164,7 @@ int main(void)
         };
         unsigned int i;
         unsigned int opens_before = fs.open_calls;
+        fs.directories[1].read_error = 0;
         for (i = 0; i < sizeof(unsafe_roots) / sizeof(unsafe_roots[0]); ++i) {
             strcpy(config.root, unsafe_roots[i]);
             assert(nexus_library_scan_root(&ops, &fs, &config, &report) < 0);
