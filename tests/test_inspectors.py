@@ -37,6 +37,30 @@ class InspectorTests(unittest.TestCase):
             self.assertFalse(report["device_write_performed"])
             self.assertEqual(os.listdir(td), ["sample.zip"])
 
+    def test_rejects_symlinked_archive_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            archive = self.make_zip(td, [("APP/main.elf", b"payload")])
+            alias = Path(td) / "alias.zip"
+            try:
+                alias.symlink_to(archive)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable on this platform")
+            with self.assertRaisesRegex(ArchiveInspectionError, "symbolic link"):
+                inspect_zip(alias)
+
+    def test_rejects_archive_beneath_symlinked_parent(self):
+        with tempfile.TemporaryDirectory() as td:
+            real = Path(td) / "real"
+            real.mkdir()
+            archive = self.make_zip(real, [("APP/main.elf", b"payload")])
+            alias = Path(td) / "alias"
+            try:
+                alias.symlink_to(real, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable on this platform")
+            with self.assertRaisesRegex(ArchiveInspectionError, "symbolic link"):
+                inspect_zip(alias / archive.name)
+
     def test_rejects_traversal(self):
         with tempfile.TemporaryDirectory() as td:
             path = self.make_zip(td, [("../escape.txt", b"x")])
