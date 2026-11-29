@@ -47,6 +47,17 @@ def _safe_member_name(name: str, is_dir: bool) -> str:
     return "/".join(parts)
 
 
+def _reject_symlink_components(path: os.PathLike[str] | str) -> Path:
+    """Return an absolute lexical path after rejecting symlinks in every component."""
+    absolute = Path(os.path.abspath(os.fspath(path)))
+    current = Path(absolute.anchor)
+    for component in absolute.parts[1:]:
+        current = current / component
+        if current.is_symlink():
+            raise ArchiveInspectionError(f"archive path contains a symbolic link: {current}")
+    return absolute
+
+
 def inspect_zip(
     archive_path: os.PathLike[str] | str,
     *,
@@ -57,7 +68,7 @@ def inspect_zip(
     max_compression_ratio: float = 200.0,
 ) -> dict[str, Any]:
     """Inspect a ZIP fully without extracting it; stream and hash every file."""
-    path = Path(archive_path)
+    path = _reject_symlink_components(archive_path)
     try:
         archive_size = path.stat().st_size
     except OSError as exc:
@@ -68,7 +79,10 @@ def inspect_zip(
         raise ArchiveInspectionError("file is not a valid ZIP archive")
 
     entries: list[dict[str, Any]] = []
-    seen: set[str] = set()
+    # Track every path component, not only complete member names.  This also
+    # rejects archives such as "APP/one" + "app/two", which collide on the
+    # case-insensitive filesystems commonly used by PS2 storage devices.
+    nodes: dict[str, tuple[str, bool, bool]] = {}
     total_size = 0
     try:
         with zipfile.ZipFile(path, "r") as zf:
@@ -78,10 +92,31 @@ def inspect_zip(
             for info in infos:
                 is_dir = info.is_dir()
                 name = _safe_member_name(info.filename, is_dir)
-                folded = name.casefold()
-                if folded in seen:
-                    raise ArchiveInspectionError(f"duplicate or case-colliding archive path: {name}")
-                seen.add(folded)
+                parts = name.split("/")
+                for index in range(len(parts)):
+                    prefix = "/".join(parts[: index + 1])
+                    folded_prefix = prefix.casefold()
+                    is_leaf = index == len(parts) - 1
+                    component_is_dir = not is_leaf or is_dir
+                    previous = nodes.get(folded_prefix)
+                    if previous is not None:
+                        previous_name, previous_is_dir, previous_explicit = previous
+                        if previous_name != prefix:
+                            raise ArchiveInspectionError(
+                                f"case-colliding archive path component: {prefix}"
+                            )
+                        if previous_is_dir != component_is_dir:
+                            raise ArchiveInspectionError(
+                                f"file/directory path collision: {prefix}"
+                            )
+                        if is_leaf and previous_explicit:
+                            raise ArchiveInspectionError(
+                                f"duplicate archive path: {name}"
+                            )
+                        if is_leaf:
+                            nodes[folded_prefix] = (prefix, component_is_dir, True)
+                    else:
+                        nodes[folded_prefix] = (prefix, component_is_dir, is_leaf)
 
                 mode = (info.external_attr >> 16) & 0xFFFF
                 kind = stat.S_IFMT(mode)

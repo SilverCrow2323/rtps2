@@ -36,9 +36,14 @@ static int safe_root(const char *root)
     int colon = -1;
     size_t component_start;
 
+    const char *terminator;
+
     if (root == 0)
         return 0;
-    len = strlen(root);
+    terminator = (const char *)memchr(root, '\0', NEXUS_SCAN_ROOT_CAPACITY);
+    if (terminator == 0)
+        return 0;
+    len = (size_t)(terminator - root);
     if (len < 6U || len >= NEXUS_SCAN_ROOT_CAPACITY)
         return 0;
 
@@ -219,7 +224,8 @@ static int stage_entry(const NexusScanConfig *config,
     }
     if (staged_count >= SCAN_STAGE_CAPACITY) {
         report->truncated = 1U;
-        return 0;
+        report->first_error = NEXUS_SCAN_ERROR_LIMIT;
+        return NEXUS_SCAN_ERROR_LIMIT;
     }
 
     memset(&entry, 0, sizeof(entry));
@@ -278,8 +284,19 @@ static int scan_directory(const NexusScanFsOps *ops, void *context,
             (void)ops->close_dir(context, handle);
             return result;
         }
+        if (report->entries_seen >= NEXUS_SCAN_MAX_ENTRIES) {
+            report->truncated = 1U;
+            report->first_error = NEXUS_SCAN_ERROR_LIMIT;
+            (void)ops->close_dir(context, handle);
+            return NEXUS_SCAN_ERROR_LIMIT;
+        }
         ++report->entries_seen;
-        (void)stage_entry(config, &entry, folder, directory, report);
+        result = stage_entry(config, &entry, folder, directory, report);
+        if (result < 0) {
+            report->first_error = result;
+            (void)ops->close_dir(context, handle);
+            return result;
+        }
     }
 
     close_result = ops->close_dir(context, handle);

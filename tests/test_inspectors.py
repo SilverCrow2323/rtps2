@@ -37,6 +37,30 @@ class InspectorTests(unittest.TestCase):
             self.assertFalse(report["device_write_performed"])
             self.assertEqual(os.listdir(td), ["sample.zip"])
 
+    def test_rejects_symlinked_archive_file(self):
+        with tempfile.TemporaryDirectory() as td:
+            archive = self.make_zip(td, [("APP/main.elf", b"payload")])
+            alias = Path(td) / "alias.zip"
+            try:
+                alias.symlink_to(archive)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable on this platform")
+            with self.assertRaisesRegex(ArchiveInspectionError, "symbolic link"):
+                inspect_zip(alias)
+
+    def test_rejects_archive_beneath_symlinked_parent(self):
+        with tempfile.TemporaryDirectory() as td:
+            real = Path(td) / "real"
+            real.mkdir()
+            archive = self.make_zip(real, [("APP/main.elf", b"payload")])
+            alias = Path(td) / "alias"
+            try:
+                alias.symlink_to(real, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable on this platform")
+            with self.assertRaisesRegex(ArchiveInspectionError, "symbolic link"):
+                inspect_zip(alias / archive.name)
+
     def test_rejects_traversal(self):
         with tempfile.TemporaryDirectory() as td:
             path = self.make_zip(td, [("../escape.txt", b"x")])
@@ -67,6 +91,34 @@ class InspectorTests(unittest.TestCase):
             path = self.make_zip(td, [("APP/File.ELF", b"a"), ("app/file.elf", b"b")])
             with self.assertRaises(ArchiveInspectionError):
                 inspect_zip(path)
+
+    def test_rejects_case_collisions_in_parent_components(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = self.make_zip(
+                td,
+                [("APP/one.bin", b"one"), ("app/two.bin", b"two")],
+            )
+            with self.assertRaisesRegex(ArchiveInspectionError, "case-colliding archive path component"):
+                inspect_zip(path)
+
+    def test_rejects_file_directory_prefix_collisions(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = self.make_zip(
+                td,
+                [("payload", b"file"), ("payload/child.bin", b"child")],
+            )
+            with self.assertRaisesRegex(ArchiveInspectionError, "file/directory path collision"):
+                inspect_zip(path)
+
+    def test_allows_implicit_directory_followed_by_explicit_directory(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = self.make_zip(
+                td,
+                [("payload/child.bin", b"child"), ("payload/", b"")],
+            )
+            report = inspect_zip(path)
+            self.assertEqual(report["file_count"], 1)
+            self.assertEqual(report["entries"][0]["path"], "payload/child.bin")
 
     def test_rejects_expanded_size_limit(self):
         with tempfile.TemporaryDirectory() as td:

@@ -37,6 +37,7 @@ The Store should provide an online catalog and a dedicated full-screen terminal/
 | M6.21 | Games catalog navigation, four view modes, favorites, source/platform filters and metadata-only detail | Host CI #367 and native PS2DEV build #101 passed |
 | M6.22 | Home navigation rail, contextual hero, status metrics, consistent module panels and cover-style Games placeholders | Host CI #367 and native PS2DEV build #101 passed; PCSX2 visual feedback and real artwork pending |
 | M6.23 | Square-triggered read-only availability probe for mass:/, mmce0:/ and mmce1:/ with three Files status cards | Host CI #374 and native PS2DEV build #102 passed; PCSX2 visual review pending |
+| M6.24 | Bound fixed-size root parsing and cap read-only directory enumeration at 4,096 entries with fail-closed staged-catalog behavior | Host/native CI pending for this PR; physical PS2/FileXio validation not run |
 
 ## M6.10 verification
 - Native EE workflow [#44488236616](https://github.com/SilverCrow2323/rtps2/actions/runs/44488236616), successful build and uploaded ELF artifact.
@@ -160,3 +161,53 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 ## M6.16 next steps
 1. Connect game-library metadata to cover paths, add bounded image decoding and stable artwork keys, and route updates through the four-slot cache.
 2. Run the NEXUS ELF in PCSX2 and on PAL/NTSC hardware; record boot, display mode, controller mapping, atlas/cover appearance, frame pacing and input latency before increasing VRAM use.
+
+## Evening integration evidence — 2026-11-28
+
+- Verified [host workflow run #46164939600](https://github.com/SilverCrow2323/rtps2/actions/runs/46164939600) on commit `18d64d2`.
+- Passed: Python unit/compile checks, PCSX2 launcher syntax and argument/fallback tests, native navigation and game-catalog tests, explicit System-action confirmation, fileXio adapter tests, read-only game-library scanner, cover-cache LRU policy, atlas format/digest regression, SHA-256 regression and PS2SDK-stubbed native shell C syntax.
+- Release gate still open: PCSX2 visual/gameplay validation and physical PS2/PSBBN testing are not represented by these host checks.
+
+## Evening hardening — 2026-11-28
+
+- The NEXUS staging suite now covers removal through a symlinked root and proves the real staged directory remains intact. The `python-tests` workflow passed. This is host filesystem safety evidence, not PS2 storage or hardware validation.
+- Workflow evidence: [#46181652480](https://github.com/SilverCrow2323/rtps2/actions/runs/46181652480).
+
+
+## M6.25 — Case-insensitive archive path tree
+
+- [x] Validate each ZIP path component, not only complete member names, to reject case-folded parent-directory collisions.
+- [x] Reject file/directory prefix conflicts before any package staging.
+- [x] Add regression tests for parent case collisions, file/directory conflicts and explicit directory records.
+- Evidence: [Host tests #46272249990](https://github.com/SilverCrow2323/rtps2/actions/runs/46272249990) and [native EE build #46272250122](https://github.com/SilverCrow2323/rtps2/actions/runs/46272250122) passed.
+- Remaining gates: PCSX2 visual review, physical PS2/PSBBN validation and native installer work.
+
+## Staging-root parent-path regression — 2026-11-29
+
+- [x] Add a regression for a staging cache reached through a symlinked parent directory.
+- [x] Assert that the real cache directory is not created through the alias when the path is rejected.
+- Evidence: [Python host tests #46276868207](https://github.com/SilverCrow2323/rtps2/actions/runs/46276868207) and [native EE build #46276868203](https://github.com/SilverCrow2323/rtps2/actions/runs/46276868203) passed.
+- The staging cache is a host-side sandbox. No PS2 filesystem, HDD, memory card or boot-critical path was mounted or written.
+
+## NEXUS staging-root safety verification — 2026-11-29
+
+- [x] Run host unit tests and compile checks for the current staging-root symlink guard.
+- [x] Verify PCSX2 launcher syntax/arguments, native navigation/catalogue models, explicit System confirmation, fileXio adapter, read-only library scanning, cover-cache LRU, atlas/digest and SHA-256 regressions.
+- Evidence: [host CI run #46277037323](https://github.com/SilverCrow2323/rtps2/actions/runs/46277037323) passed.
+- Next gate: PCSX2 visual/boot validation, followed by physical PS2/PSBBN file-system and controller tests. No console test is inferred from host stubs.
+
+## NEXUS staging-root safety verification — 2026-11-29
+
+- [x] Run host unit tests and compile checks for the current staging-root symlink guard.
+- [x] Verify PCSX2 launcher syntax/arguments, native navigation/catalogue models, explicit System confirmation, fileXio adapter, read-only library scanning, cover-cache LRU, atlas/digest and SHA-256 regressions.
+- Evidence: [host CI run #46277037323](https://github.com/SilverCrow2323/rtps2/actions/runs/46277037323) passed.
+- Next gate: PCSX2 visual/boot validation, followed by physical PS2/PSBBN file-system and controller tests. No console test is inferred from host stubs.
+
+
+## M6.25 — fail-closed library staging capacity
+
+- [x] Treat the 97th supported item (beyond the fixed 96-entry library capacity) as a scan error rather than silently accepting a truncated prefix.
+- [x] Close the active directory handle and preserve the pre-scan visible catalogue when the staging buffer fills.
+- [x] Add a native regression that generates 97 valid ISO entries and asserts `NEXUS_SCAN_ERROR_LIMIT`, zero indexed rows and no partial catalogue commit.
+- [ ] Verify the updated native EE build and host/native test workflows on this PR head.
+- Physical PS2 FileXio/MMCE/HDD scanning and PCSX2 visual validation remain separate, unclaimed gates.
