@@ -168,3 +168,11 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Apply the same rule to archive source paths and install destination paths with regression coverage.
 - [ ] Keep recipe staging restricted to explicit host cache roots; native PS2 storage writes and installers remain disabled.
 - [ ] Verify the NEXUS ELF and UI on PCSX2, then repeat the storage-root checks on physical PS2 hardware.
+
+
+## 2026-11-30 — bounded package recipe input
+
+- [x] Bound recipe file entries and dependency declarations before transaction planning.
+- [x] Reject overlong source and destination paths before path normalization.
+- [x] Add regression tests for file-count, dependency-count and path-length limits.
+- [ ] Validate package recipes against recovered historical PS2 Store data; no console write path is enabled.
