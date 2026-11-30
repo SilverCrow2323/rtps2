@@ -1,5 +1,5 @@
 import unittest
-from nexus_txn.recipes import validate_recipe, RecipeError
+from nexus_txn.recipes import validate_recipe, RecipeError, MAX_RECIPE_FILES, MAX_DEPENDENCIES, MAX_PATH_LENGTH
 BASE = {"id":"sample","version":"1.0","archive_format":"zip","target":"mass",
         "files":[{"source":"bin/app.elf","destination":"APPS/sample/app.elf","sha256":"a"*64}],
         "requires":["runtime"],"post_install":"refresh-index"}
@@ -32,6 +32,22 @@ class RecipeTests(unittest.TestCase):
                 bad_file = {**BASE["files"][0], field: value}
                 with self.subTest(field=field, path=value), self.assertRaises(RecipeError):
                     validate_recipe({**BASE, "files": [bad_file]})
+
+    def test_reject_excessive_recipe_file_count(self):
+        files = [dict(BASE["files"][0], source=f"file-{index}.bin", destination=f"APPS/sample/{index}.bin")
+                 for index in range(MAX_RECIPE_FILES + 1)]
+        with self.assertRaises(RecipeError): validate_recipe({**BASE, "files": files})
+
+    def test_reject_excessive_dependency_count(self):
+        requires = [f"dependency-{index}" for index in range(MAX_DEPENDENCIES + 1)]
+        with self.assertRaises(RecipeError): validate_recipe({**BASE, "requires": requires})
+
+    def test_reject_overlong_source_and_destination_paths(self):
+        long_path = "A" * (MAX_PATH_LENGTH + 1)
+        for field in ("source", "destination"):
+            bad_file = {**BASE["files"][0], field: long_path}
+            with self.subTest(field=field), self.assertRaises(RecipeError):
+                validate_recipe({**BASE, "files": [bad_file]})
 
     def test_reject_bad_hash(self):
         bad = {**BASE,"files":[{**BASE["files"][0],"sha256":"not-a-hash"}]}
