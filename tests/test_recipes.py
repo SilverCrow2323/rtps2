@@ -24,6 +24,15 @@ class RecipeTests(unittest.TestCase):
     def test_reject_backslash_path(self):
         bad = {**BASE,"files":[{**BASE["files"][0],"destination":"APPS\\\\sample\\\\app.elf"}]}
         with self.assertRaises(RecipeError): validate_recipe(bad)
+    def test_reject_ambiguous_raw_path_components(self):
+        for field in ("source", "destination"):
+            for value in ("APPS//sample/app.elf", "APPS/./sample/app.elf",
+                          "APPS/sample/../app.elf", "APPS/sample/app.elf/",
+                          "APPS/sample/\x01app.elf", "C:/APPS/sample/app.elf"):
+                bad_file = {**BASE["files"][0], field: value}
+                with self.subTest(field=field, path=value), self.assertRaises(RecipeError):
+                    validate_recipe({**BASE, "files": [bad_file]})
+
     def test_reject_bad_hash(self):
         bad = {**BASE,"files":[{**BASE["files"][0],"sha256":"not-a-hash"}]}
         with self.assertRaises(RecipeError): validate_recipe(bad)
