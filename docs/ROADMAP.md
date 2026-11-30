@@ -160,3 +160,11 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 ## M6.16 next steps
 1. Connect game-library metadata to cover paths, add bounded image decoding and stable artwork keys, and route updates through the four-slot cache.
 2. Run the NEXUS ELF in PCSX2 and on PAL/NTSC hardware; record boot, display mode, controller mapping, atlas/cover appearance, frame pacing and input latency before increasing VRAM use.
+
+
+## 2026-11-30 — recipe path normalization gate
+
+- [x] Validate raw POSIX path components before normalization so repeated separators, dot segments, trailing separators, control characters and drive-style paths fail closed.
+- [x] Apply the same rule to archive source paths and install destination paths with regression coverage.
+- [ ] Keep recipe staging restricted to explicit host cache roots; native PS2 storage writes and installers remain disabled.
+- [ ] Verify the NEXUS ELF and UI on PCSX2, then repeat the storage-root checks on physical PS2 hardware.
