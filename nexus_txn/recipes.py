@@ -7,9 +7,12 @@ ARCHIVE_FORMATS = {"zip", "psu", "sas"}
 POST_INSTALL = {"none", "refresh-index", "manual-review", "restart-frontend"}
 PROTECTED = {"BOOT", "SYS-CONF", "SYSTEM", "OSDSYS", "FMCB", "FHDB", "PSBBN", "PS2BBL"}
 TARGETS = {"mc0", "mc1", "mass", "mmce", "pfs"}
+MAX_RECIPE_FILES = 4096
+MAX_DEPENDENCIES = 256
+MAX_PATH_LENGTH = 240
 
 def _safe_relative(value, field):
-    if not isinstance(value, str) or not value or "\\" in value or "\x00" in value:
+    if not isinstance(value, str) or not value or len(value) > MAX_PATH_LENGTH or "\\" in value or "\x00" in value:
         raise RecipeError(f"{field} must be a safe relative POSIX path")
     # Inspect the raw spelling before PurePosixPath normalizes repeated
     # separators and dot components away.
@@ -42,6 +45,7 @@ def validate_recipe(recipe):
     if target not in TARGETS: raise RecipeError(f"unsupported target class: {target!r}")
     files = recipe["files"]
     if not isinstance(files, list) or not files: raise RecipeError("recipe files must be a non-empty list")
+    if len(files) > MAX_RECIPE_FILES: raise RecipeError(f"recipe exceeds {MAX_RECIPE_FILES} file entries")
     normalized, seen = [], set()
     for item in files:
         if not isinstance(item, dict): raise RecipeError("each recipe file must be an object")
@@ -57,6 +61,7 @@ def validate_recipe(recipe):
     requires = recipe.get("requires", [])
     if not isinstance(requires, list) or any(not isinstance(x, str) or not x.strip() for x in requires):
         raise RecipeError("requires must be a list of non-empty package IDs")
+    if len(requires) > MAX_DEPENDENCIES: raise RecipeError(f"recipe exceeds {MAX_DEPENDENCIES} dependencies")
     if len(set(requires)) != len(requires): raise RecipeError("requires contains duplicate package IDs")
     post = recipe.get("post_install", "manual-review")
     if post not in POST_INSTALL: raise RecipeError(f"unsupported post_install action: {post!r}")
