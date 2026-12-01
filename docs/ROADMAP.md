@@ -193,3 +193,11 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Treat dependency IDs as case-insensitively unique to avoid ambiguous resolver matches.
 - [x] Add host regressions for each invalid type and identifier class.
 - [ ] Keep recipe validation non-executing; target filesystem and PS2 device writes remain separate, disabled release gates.
+
+
+## 2026-12-01 — recipe identity and version validation
+
+- [x] Require package versions to use a bounded dotted numeric form with an optional explicit suffix.
+- [x] Reject self-dependencies case-insensitively so a recipe cannot declare an unsatisfiable dependency on itself.
+- [x] Add host regressions for malformed versions and self-dependency.
+- [ ] Keep recipes descriptive and non-executable; hardware installation and real OPL/Neutrino hand-off remain separate validation gates.
