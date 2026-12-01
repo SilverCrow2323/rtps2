@@ -103,4 +103,17 @@ class RecipeTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(RecipeError):
                 validate_recipe({**BASE, "files": [bad_file]})
 
+
+    def test_accepts_exact_recipe_and_dependency_limits(self):
+        files = [
+            {**BASE["files"][0], "source": f"source/{index}.bin",
+             "destination": f"APPS/sample/{index}.bin"}
+            for index in range(MAX_RECIPE_FILES)
+        ]
+        requires = [f"dependency-{index}" for index in range(MAX_DEPENDENCIES)]
+        result = validate_recipe({**BASE, "files": files, "requires": requires})
+        self.assertEqual(len(result["files"]), MAX_RECIPE_FILES)
+        self.assertEqual(len(result["requires"]), MAX_DEPENDENCIES)
+        self.assertFalse(result["execution_enabled"])
+
 if __name__ == "__main__": unittest.main()
