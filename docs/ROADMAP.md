@@ -208,3 +208,9 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Add source/destination path coverage for isolated Unicode surrogate code points; invalid UTF-8 is converted into a typed RecipeError.
 - [x] Preserve the non-executable recipe contract: validation still does not extract archives or write PS2 storage.
 - [ ] Validate recovered historical package metadata and continue PCSX2/physical-PS2 boot, storage and controller gates separately.
+
+## 2026-12-01 — recipe limit boundary acceptance
+
+- [x] Verify that exactly 4,096 file entries and 256 dependencies are accepted while the existing over-limit tests reject the next entry.
+- [x] Confirm the normalized result remains descriptive and non-executable at the maximum supported boundary.
+- [ ] Keep archive extraction, target storage writes, installer rollback and physical PS2 validation disabled pending separate acceptance gates.
