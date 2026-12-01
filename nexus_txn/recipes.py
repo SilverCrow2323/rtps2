@@ -2,6 +2,7 @@
 Recipes describe intent only. This module never extracts archives or writes devices.
 """
 from pathlib import PurePosixPath
+import re
 import unicodedata
 class RecipeError(ValueError): pass
 ARCHIVE_FORMATS = {"zip", "psu", "sas"}
@@ -11,6 +12,7 @@ TARGETS = {"mc0", "mc1", "mass", "mmce", "pfs"}
 MAX_RECIPE_FILES = 4096
 MAX_DEPENDENCIES = 256
 MAX_PATH_LENGTH = 240
+PACKAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")
 
 def _safe_relative(value, field):
     if not isinstance(value, str) or not value or "\\" in value or "\x00" in value:
@@ -42,17 +44,23 @@ def _safe_relative(value, field):
         raise RecipeError(f"{field} targets a protected system path")
     return path
 
+def _safe_package_id(value, field):
+    if not isinstance(value, str) or not PACKAGE_ID.fullmatch(value):
+        raise RecipeError(f"{field} must be a safe package identifier")
+    return value
+
+
 def validate_recipe(recipe):
     """Validate a recipe schema and return a normalized, non-executable copy."""
     if not isinstance(recipe, dict): raise RecipeError("recipe must be an object")
     for field in ("id", "version", "archive_format", "target", "files"):
         if field not in recipe: raise RecipeError(f"missing recipe field: {field}")
-    if not isinstance(recipe["id"], str) or not recipe["id"].strip(): raise RecipeError("recipe id must be a non-empty string")
+    _safe_package_id(recipe["id"], "recipe id")
     if not isinstance(recipe["version"], str) or not recipe["version"].strip(): raise RecipeError("recipe version must be a non-empty string")
     archive = recipe["archive_format"]
-    if archive not in ARCHIVE_FORMATS: raise RecipeError(f"unsupported archive format: {archive!r}")
+    if not isinstance(archive, str) or archive not in ARCHIVE_FORMATS: raise RecipeError(f"unsupported archive format: {archive!r}")
     target = recipe["target"]
-    if target not in TARGETS: raise RecipeError(f"unsupported target class: {target!r}")
+    if not isinstance(target, str) or target not in TARGETS: raise RecipeError(f"unsupported target class: {target!r}")
     files = recipe["files"]
     if not isinstance(files, list) or not files: raise RecipeError("recipe files must be a non-empty list")
     if len(files) > MAX_RECIPE_FILES: raise RecipeError(f"recipe exceeds {MAX_RECIPE_FILES} file entries")
@@ -69,12 +77,13 @@ def validate_recipe(recipe):
         seen.add(key)
         normalized.append({"source": source.as_posix(), "destination": destination.as_posix(), "sha256": digest.lower()})
     requires = recipe.get("requires", [])
-    if not isinstance(requires, list) or any(not isinstance(x, str) or not x.strip() for x in requires):
+    if not isinstance(requires, list):
         raise RecipeError("requires must be a list of non-empty package IDs")
+    requires = [_safe_package_id(value, "dependency ID") for value in requires]
     if len(requires) > MAX_DEPENDENCIES: raise RecipeError(f"recipe exceeds {MAX_DEPENDENCIES} dependencies")
-    if len(set(requires)) != len(requires): raise RecipeError("requires contains duplicate package IDs")
+    if len({value.casefold() for value in requires}) != len(requires): raise RecipeError("requires contains duplicate package IDs")
     post = recipe.get("post_install", "manual-review")
-    if post not in POST_INSTALL: raise RecipeError(f"unsupported post_install action: {post!r}")
+    if not isinstance(post, str) or post not in POST_INSTALL: raise RecipeError(f"unsupported post_install action: {post!r}")
     return {"id": recipe["id"], "version": recipe["version"], "archive_format": archive,
             "target": target, "files": normalized, "requires": list(requires), "post_install": post,
             "execution_enabled": False}
