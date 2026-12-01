@@ -201,3 +201,10 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Reject self-dependencies case-insensitively so a recipe cannot declare an unsatisfiable dependency on itself.
 - [x] Add host regressions for malformed versions and self-dependency.
 - [ ] Keep recipes descriptive and non-executable; hardware installation and real OPL/Neutrino hand-off remain separate validation gates.
+
+
+## 2026-12-01 — invalid UTF-8 recipe path regression
+
+- [x] Add source/destination path coverage for isolated Unicode surrogate code points; invalid UTF-8 is converted into a typed RecipeError.
+- [x] Preserve the non-executable recipe contract: validation still does not extract archives or write PS2 storage.
+- [ ] Validate recovered historical package metadata and continue PCSX2/physical-PS2 boot, storage and controller gates separately.
