@@ -96,4 +96,11 @@ class RecipeTests(unittest.TestCase):
         with self.assertRaisesRegex(RecipeError, "cannot depend on itself"):
             validate_recipe({**BASE, "requires": ["SAMPLE"]})
 
+    def test_reject_invalid_utf8_surrogate_in_source_and_destination(self):
+        invalid_path = "APPS/sample/" + chr(0xD800) + ".elf"
+        for field in ("source", "destination"):
+            bad_file = {**BASE["files"][0], field: invalid_path}
+            with self.subTest(field=field), self.assertRaises(RecipeError):
+                validate_recipe({**BASE, "files": [bad_file]})
+
 if __name__ == "__main__": unittest.main()
