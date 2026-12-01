@@ -13,6 +13,7 @@ MAX_RECIPE_FILES = 4096
 MAX_DEPENDENCIES = 256
 MAX_PATH_LENGTH = 240
 PACKAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")
+VERSION_RE = re.compile(r"^\\d+(?:\\.\\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?$")
 
 def _safe_relative(value, field):
     if not isinstance(value, str) or not value or "\\" in value or "\x00" in value:
@@ -56,7 +57,7 @@ def validate_recipe(recipe):
     for field in ("id", "version", "archive_format", "target", "files"):
         if field not in recipe: raise RecipeError(f"missing recipe field: {field}")
     _safe_package_id(recipe["id"], "recipe id")
-    if not isinstance(recipe["version"], str) or not recipe["version"].strip(): raise RecipeError("recipe version must be a non-empty string")
+    if not isinstance(recipe["version"], str) or not VERSION_RE.fullmatch(recipe["version"]): raise RecipeError("recipe version must be a dotted numeric version with an optional suffix")
     archive = recipe["archive_format"]
     if not isinstance(archive, str) or archive not in ARCHIVE_FORMATS: raise RecipeError(f"unsupported archive format: {archive!r}")
     target = recipe["target"]
@@ -82,6 +83,7 @@ def validate_recipe(recipe):
     requires = [_safe_package_id(value, "dependency ID") for value in requires]
     if len(requires) > MAX_DEPENDENCIES: raise RecipeError(f"recipe exceeds {MAX_DEPENDENCIES} dependencies")
     if len({value.casefold() for value in requires}) != len(requires): raise RecipeError("requires contains duplicate package IDs")
+    if recipe["id"].casefold() in {value.casefold() for value in requires}: raise RecipeError("recipe cannot depend on itself")
     post = recipe.get("post_install", "manual-review")
     if not isinstance(post, str) or post not in POST_INSTALL: raise RecipeError(f"unsupported post_install action: {post!r}")
     return {"id": recipe["id"], "version": recipe["version"], "archive_format": archive,
