@@ -86,4 +86,14 @@ class RecipeTests(unittest.TestCase):
         with self.assertRaises(RecipeError):
             validate_recipe({**BASE, "files": [bad_file]})
 
+
+    def test_recipe_version_uses_a_bounded_numeric_format(self):
+        for version in ("", "latest", "1..0", "1.0/unsafe", " 1.0"):
+            with self.subTest(version=version), self.assertRaises(RecipeError):
+                validate_recipe({**BASE, "version": version})
+
+    def test_recipe_rejects_case_insensitive_self_dependency(self):
+        with self.assertRaisesRegex(RecipeError, "cannot depend on itself"):
+            validate_recipe({**BASE, "requires": ["SAMPLE"]})
+
 if __name__ == "__main__": unittest.main()
