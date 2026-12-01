@@ -13,7 +13,7 @@ MAX_RECIPE_FILES = 4096
 MAX_DEPENDENCIES = 256
 MAX_PATH_LENGTH = 240
 PACKAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")
-VERSION_RE = re.compile(r"^\\d+(?:\\.\\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?$")
+VERSION_RE = re.compile(r"^\d+(?:\.\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?$")
 
 def _safe_relative(value, field):
     if not isinstance(value, str) or not value or "\\" in value or "\x00" in value:
