@@ -49,6 +49,23 @@ class RecipeTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(RecipeError):
                 validate_recipe({**BASE, "files": [bad_file]})
 
+
+    def test_reject_non_string_enum_values_without_type_errors(self):
+        for field, value in (("archive_format", []), ("target", {}), ("post_install", [])):
+            with self.subTest(field=field), self.assertRaises(RecipeError):
+                validate_recipe({**BASE, field: value})
+
+    def test_reject_unsafe_recipe_and_dependency_identifiers(self):
+        for field, value in (("id", "../escape"), ("id", "package name"),
+                             ("requires", ["runtime", "bad/id"]),
+                             ("requires", ["runtime", "line\\nbreak"])):
+            with self.subTest(field=field, value=value), self.assertRaises(RecipeError):
+                validate_recipe({**BASE, field: value})
+
+    def test_dependency_ids_are_unique_case_insensitively(self):
+        with self.assertRaises(RecipeError):
+            validate_recipe({**BASE, "requires": ["runtime", "RUNTIME"]})
+
     def test_reject_bad_hash(self):
         bad = {**BASE,"files":[{**BASE["files"][0],"sha256":"not-a-hash"}]}
         with self.assertRaises(RecipeError): validate_recipe(bad)
