@@ -185,3 +185,11 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Enforce the recipe path limit in UTF-8 bytes rather than Unicode code points.
 - [x] Add regression cases for bidi controls, C1 controls, decomposed Unicode and multibyte path lengths.
 - [ ] Keep recipe execution disabled until the separate console-side installer, rollback and physical-PS2 gates are complete.
+
+## 2026-12-01 — recipe schema fail-closed validation
+
+- [x] Reject non-string archive format, target and post-install enum values with `RecipeError` rather than leaking Python `TypeError` from set membership.
+- [x] Constrain recipe and dependency identifiers to portable package-ID syntax; reject path separators, whitespace and control characters.
+- [x] Treat dependency IDs as case-insensitively unique to avoid ambiguous resolver matches.
+- [x] Add host regressions for each invalid type and identifier class.
+- [ ] Keep recipe validation non-executing; target filesystem and PS2 device writes remain separate, disabled release gates.
