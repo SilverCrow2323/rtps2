@@ -2,6 +2,7 @@
 Recipes describe intent only. This module never extracts archives or writes devices.
 """
 from pathlib import PurePosixPath
+import unicodedata
 class RecipeError(ValueError): pass
 ARCHIVE_FORMATS = {"zip", "psu", "sas"}
 POST_INSTALL = {"none", "refresh-index", "manual-review", "restart-frontend"}
@@ -12,8 +13,18 @@ MAX_DEPENDENCIES = 256
 MAX_PATH_LENGTH = 240
 
 def _safe_relative(value, field):
-    if not isinstance(value, str) or not value or len(value) > MAX_PATH_LENGTH or "\\" in value or "\x00" in value:
+    if not isinstance(value, str) or not value or "\\" in value or "\x00" in value:
         raise RecipeError(f"{field} must be a safe relative POSIX path")
+    try:
+        encoded = value.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise RecipeError(f"{field} must be valid UTF-8") from exc
+    if len(encoded) > MAX_PATH_LENGTH:
+        raise RecipeError(f"{field} exceeds the {MAX_PATH_LENGTH}-byte path limit")
+    if value != unicodedata.normalize("NFC", value):
+        raise RecipeError(f"{field} must use NFC-normalized Unicode")
+    if any(unicodedata.category(character) in {"Cc", "Cf", "Cs"} for character in value):
+        raise RecipeError(f"{field} contains a Unicode control or format character")
     # Inspect the raw spelling before PurePosixPath normalizes repeated
     # separators and dot components away.
     raw_parts = value.split("/")
@@ -22,7 +33,6 @@ def _safe_relative(value, field):
         or value.endswith("/")
         or any(part in {"", ".", ".."} for part in raw_parts)
         or ":" in value
-        or any(ord(character) < 32 or ord(character) == 127 for character in value)
     ):
         raise RecipeError(f"{field} contains an unsafe or ambiguous path")
     path = PurePosixPath(value)
