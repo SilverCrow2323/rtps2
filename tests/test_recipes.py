@@ -56,4 +56,17 @@ class RecipeTests(unittest.TestCase):
         with self.assertRaises(RecipeError): validate_recipe({**BASE,"requires":["runtime","runtime"]})
     def test_reject_unapproved_post_install(self):
         with self.assertRaises(RecipeError): validate_recipe({**BASE,"post_install":"run-shell"})
+    def test_reject_unicode_format_controls_and_non_nfc_paths(self):
+        for value in ("APPS/sample/\u202eapp.elf", "APPS/sample/\u0085app.elf",
+                      "APPS/sample/e\u0301.elf"):
+            bad_file = {**BASE["files"][0], "destination": value}
+            with self.subTest(path=value), self.assertRaises(RecipeError):
+                validate_recipe({**BASE, "files": [bad_file]})
+
+    def test_path_limit_counts_utf8_bytes_not_only_characters(self):
+        long_path = "APPS/sample/" + "界" * 80 + ".elf"
+        bad_file = {**BASE["files"][0], "destination": long_path}
+        with self.assertRaises(RecipeError):
+            validate_recipe({**BASE, "files": [bad_file]})
+
 if __name__ == "__main__": unittest.main()
