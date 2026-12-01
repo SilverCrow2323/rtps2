@@ -176,3 +176,12 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Reject overlong source and destination paths before path normalization.
 - [x] Add regression tests for file-count, dependency-count and path-length limits.
 - [ ] Validate package recipes against recovered historical PS2 Store data; no console write path is enabled.
+
+
+## 2026-12-01 — portable recipe path validation
+
+- [x] Require source and destination paths to use NFC-normalized UTF-8.
+- [x] Reject Unicode control/format/surrogate characters, including invisible direction controls.
+- [x] Enforce the recipe path limit in UTF-8 bytes rather than Unicode code points.
+- [x] Add regression cases for bidi controls, C1 controls, decomposed Unicode and multibyte path lengths.
+- [ ] Keep recipe execution disabled until the separate console-side installer, rollback and physical-PS2 gates are complete.
