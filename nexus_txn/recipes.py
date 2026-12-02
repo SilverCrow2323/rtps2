@@ -45,6 +45,19 @@ def _safe_relative(value, field):
         raise RecipeError(f"{field} targets a protected system path")
     return path
 
+def _reject_file_parent_collisions(paths, field):
+    """Reject file paths that are also parents of other files in the same tree."""
+    normalized = {path.casefold() for path in paths}
+    for value in normalized:
+        parts = value.split("/")
+        for index in range(1, len(parts)):
+            parent = "/".join(parts[:index])
+            if parent in normalized:
+                raise RecipeError(
+                    f"{field} file path conflicts with parent path: {parent}"
+                )
+
+
 def _safe_package_id(value, field):
     if not isinstance(value, str) or not PACKAGE_ID.fullmatch(value):
         raise RecipeError(f"{field} must be a safe package identifier")
@@ -66,10 +79,13 @@ def validate_recipe(recipe):
     if not isinstance(files, list) or not files: raise RecipeError("recipe files must be a non-empty list")
     if len(files) > MAX_RECIPE_FILES: raise RecipeError(f"recipe exceeds {MAX_RECIPE_FILES} file entries")
     normalized, seen = [], set()
+    source_paths, destination_paths = [], []
     for item in files:
         if not isinstance(item, dict): raise RecipeError("each recipe file must be an object")
         source = _safe_relative(item.get("source"), "source")
         destination = _safe_relative(item.get("destination"), "destination")
+        source_paths.append(source.as_posix())
+        destination_paths.append(destination.as_posix())
         digest = item.get("sha256")
         if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdefABCDEF" for c in digest):
             raise RecipeError("each recipe file needs a valid SHA-256")
@@ -77,6 +93,8 @@ def validate_recipe(recipe):
         if key in seen: raise RecipeError(f"duplicate destination: {destination}")
         seen.add(key)
         normalized.append({"source": source.as_posix(), "destination": destination.as_posix(), "sha256": digest.lower()})
+    _reject_file_parent_collisions(source_paths, "source")
+    _reject_file_parent_collisions(destination_paths, "destination")
     requires = recipe.get("requires", [])
     if not isinstance(requires, list):
         raise RecipeError("requires must be a list of non-empty package IDs")
