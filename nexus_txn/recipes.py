@@ -12,6 +12,7 @@ TARGETS = {"mc0", "mc1", "mass", "mmce", "pfs"}
 MAX_RECIPE_FILES = 4096
 MAX_DEPENDENCIES = 256
 MAX_PATH_LENGTH = 240
+ALLOWED_FILE_FIELDS = frozenset({"source", "destination", "sha256"})
 ALLOWED_RECIPE_FIELDS = frozenset({"id", "version", "archive_format", "target", "files", "requires", "post_install"})
 PACKAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")
 VERSION_RE = re.compile(r"^\d+(?:\.\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?$")
@@ -100,6 +101,14 @@ def validate_recipe(recipe):
     source_paths, destination_paths = [], []
     for item in files:
         if not isinstance(item, dict): raise RecipeError("each recipe file must be an object")
+        unknown_file_fields = set(item) - ALLOWED_FILE_FIELDS
+        if unknown_file_fields:
+            names = ", ".join(sorted(str(name) for name in unknown_file_fields))
+            raise RecipeError(f"unknown recipe file fields: {names}")
+        missing_file_fields = ALLOWED_FILE_FIELDS - set(item)
+        if missing_file_fields:
+            names = ", ".join(sorted(missing_file_fields))
+            raise RecipeError(f"missing recipe file fields: {names}")
         source = _safe_relative(item.get("source"), "source")
         destination = _safe_relative(item.get("destination"), "destination")
         source_paths.append(source.as_posix())
