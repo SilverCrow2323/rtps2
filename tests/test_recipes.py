@@ -190,3 +190,20 @@ class RecipeFileSchemaTests(unittest.TestCase):
 
 
 if __name__ == "__main__": unittest.main()
+
+
+class RecipePortablePathTests(unittest.TestCase):
+    def test_rejects_reserved_and_trailing_dot_or_space_components(self):
+        for path in ("APPS/sample/CON", "APPS/sample/aux.txt", "APPS/sample/trailing.", "APPS/sample/trailing "):
+            bad_file = {**BASE["files"][0], "destination": path}
+            with self.subTest(path=path), self.assertRaisesRegex(RecipeError, "non-portable path component"):
+                validate_recipe({**BASE, "files": [bad_file]})
+
+    def test_accepts_ordinary_names_and_rejects_excessive_path_depth(self):
+        ordinary = {**BASE["files"][0], "destination": "APPS/sample/ordinary-file.bin"}
+        self.assertEqual(validate_recipe({**BASE, "files": [ordinary]})["files"][0]["destination"], ordinary["destination"])
+        deep = "/".join(["APPS", "sample"] + [f"d{index}" for index in range(31)] + ["file.bin"])
+        with self.assertRaisesRegex(RecipeError, "32-component path limit"):
+            validate_recipe({**BASE, "files": [{**BASE["files"][0], "destination": deep}]})
+
+
