@@ -254,3 +254,11 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Bound recipe paths to 32 components in addition to the existing 240-byte UTF-8 ceiling.
 - [x] Add negative fixtures for reserved names, trailing dot/space and excessive nesting, plus a positive ordinary-name case.
 - [ ] Keep recipe validation non-executing; verify archive staging and PCSX2/physical PS2 behavior as separate release gates.
+
+
+## 2026-12-02 — Payload source symlink boundary
+
+- [x] Walk every payload source path component with lstat before accepting the source file.
+- [x] Reject symlinked files, symlinked parent directories and non-regular final payload objects.
+- [x] Add host regressions for both a linked payload file and a linked payload parent directory.
+- [ ] Keep the host transaction simulator separate from physical PS2/FileXio validation; no real target write is implied.
