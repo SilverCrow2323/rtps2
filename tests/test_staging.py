@@ -101,6 +101,27 @@ class StagingTests(unittest.TestCase):
             remove_staged_package(stage_dir, root)
             self.assertFalse(stage_dir.exists())
 
+    def test_refuses_remove_through_symlinked_staging_root(self):
+        with tempfile.TemporaryDirectory() as td:
+            real_root = Path(td) / "cache"
+            real_root.mkdir()
+            stage_dir = real_root / "nexus-stage-keep"
+            stage_dir.mkdir()
+            alias = Path(td) / "cache-alias"
+            alias.symlink_to(real_root, target_is_directory=True)
+            with self.assertRaises(StagingError):
+                remove_staged_package(alias / stage_dir.name, alias)
+            self.assertTrue(stage_dir.is_dir())
+
+    def test_refuses_non_directory_staging_root(self):
+        with tempfile.TemporaryDirectory() as td:
+            root_file = Path(td) / "cache-file"
+            root_file.write_text("not a directory", encoding="utf-8")
+            candidate = Path(td) / "nexus-stage-keep"
+            candidate.mkdir()
+            with self.assertRaises(StagingError):
+                remove_staged_package(candidate, root_file)
+
     def test_refuses_remove_outside_staging_root(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td) / "cache"
