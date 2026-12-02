@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Host-only transactional reference engine. Never targets a real PS2 mount."""
 from __future__ import annotations
-import hashlib, json, os, shutil, time
+import hashlib, json, os, shutil, stat, time
 from pathlib import Path, PurePosixPath
 
 PROTECTED = {"BOOT", "SYS-CONF", "SYSTEM", "OSDSYS", "FMCB", "FHDB", "PSBBN", "PS2BBL"}
@@ -23,6 +23,25 @@ def safe_rel(value: str) -> Path:
     if any(x.upper() in PROTECTED or x.upper().startswith(('BOOT.', 'SYS-CONF.')) for x in p.parts):
         raise TransactionError(f"protected system path: {value!r}")
     return Path(*p.parts)
+
+
+def _payload_source(payload: Path, relative: Path) -> Path:
+    """Resolve a payload file without traversing symlinks or special files."""
+    current = payload
+    for index, part in enumerate(relative.parts):
+        current = current / part
+        try:
+            mode = current.lstat().st_mode
+        except OSError as exc:
+            raise TransactionError("payload source missing or unreadable") from exc
+        if stat.S_ISLNK(mode):
+            raise TransactionError("payload source must not traverse symlinks")
+        if index < len(relative.parts) - 1:
+            if not stat.S_ISDIR(mode):
+                raise TransactionError("payload source parent is not a directory")
+        elif not stat.S_ISREG(mode):
+            raise TransactionError("payload source must be a regular file")
+    return current
 
 class Transaction:
     """Sandbox reference: durable journal, exclusive lock and constrained recovery."""
@@ -70,8 +89,7 @@ class Transaction:
             if not isinstance(item, dict): raise TransactionError('each file entry must be an object')
             rel = safe_rel(item.get('path')); source_rel = safe_rel(item.get('source'))
             if rel.as_posix() in seen: raise TransactionError('duplicate target path')
-            seen.add(rel.as_posix()); src = (payload / source_rel).resolve()
-            if payload not in src.parents or not src.is_file(): raise TransactionError('payload source missing or escapes payload')
+            seen.add(rel.as_posix()); src = _payload_source(payload, source_rel)
             digest = str(item.get('sha256', '')).lower()
             if len(digest) != 64 or any(c not in '0123456789abcdef' for c in digest) or sha256(src) != digest:
                 raise TransactionError(f'payload hash mismatch or invalid SHA-256: {rel}')
