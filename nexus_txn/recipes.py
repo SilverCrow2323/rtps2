@@ -12,6 +12,8 @@ TARGETS = {"mc0", "mc1", "mass", "mmce", "pfs"}
 MAX_RECIPE_FILES = 4096
 MAX_DEPENDENCIES = 256
 MAX_PATH_LENGTH = 240
+MAX_PATH_COMPONENTS = 32
+PORTABLE_RESERVED_COMPONENT = re.compile(r"^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\\..*)?$", re.IGNORECASE)
 ALLOWED_FILE_FIELDS = frozenset({"source", "destination", "sha256"})
 ALLOWED_RECIPE_FIELDS = frozenset({"id", "version", "archive_format", "target", "files", "requires", "post_install"})
 PACKAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")
@@ -33,6 +35,8 @@ def _safe_relative(value, field):
     # Inspect the raw spelling before PurePosixPath normalizes repeated
     # separators and dot components away.
     raw_parts = value.split("/")
+    if len(raw_parts) > MAX_PATH_COMPONENTS:
+        raise RecipeError(f"{field} exceeds the {MAX_PATH_COMPONENTS}-component path limit")
     if (
         value.startswith("/")
         or value.endswith("/")
@@ -41,6 +45,8 @@ def _safe_relative(value, field):
     ):
         raise RecipeError(f"{field} contains an unsafe or ambiguous path")
     path = PurePosixPath(value)
+    if any(part.endswith((".", " ")) or PORTABLE_RESERVED_COMPONENT.fullmatch(part) for part in path.parts):
+        raise RecipeError(f"{field} contains a non-portable path component")
     if path.is_absolute() or path.as_posix() != value:
         raise RecipeError(f"{field} contains an unsafe path")
     if any(part.upper() in PROTECTED or part.upper().startswith(("BOOT.", "SYS-CONF.")) for part in path.parts):
