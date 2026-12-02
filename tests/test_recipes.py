@@ -116,4 +116,20 @@ class RecipeTests(unittest.TestCase):
         self.assertEqual(len(result["requires"]), MAX_DEPENDENCIES)
         self.assertFalse(result["execution_enabled"])
 
+    def test_reject_source_file_used_as_parent_directory(self):
+        files = [
+            {**BASE["files"][0], "source": "bin/tool", "destination": "APPS/sample/tool"},
+            {**BASE["files"][0], "source": "bin/tool/data", "destination": "APPS/sample/data"},
+        ]
+        with self.assertRaisesRegex(RecipeError, "source file path conflicts with parent path"):
+            validate_recipe({**BASE, "files": files})
+
+    def test_reject_destination_file_used_as_parent_directory(self):
+        files = [
+            {**BASE["files"][0], "source": "bin/first.elf", "destination": "APPS/sample"},
+            {**BASE["files"][0], "source": "bin/second.elf", "destination": "APPS/sample/data.elf"},
+        ]
+        with self.assertRaisesRegex(RecipeError, "destination file path conflicts with parent path"):
+            validate_recipe({**BASE, "files": files})
+
 if __name__ == "__main__": unittest.main()
