@@ -153,9 +153,7 @@ class RecipeSourceCaseCollisionTests(unittest.TestCase):
                          ["bin/shared.elf", "bin/shared.elf"])
 
 
-if __name__ == "__main__": unittest.main()
-
-
+class RecipeSourceCaseCollisionTests(unittest.TestCase):
     def test_reject_source_paths_that_only_differ_by_case(self):
         files = [
             {**BASE["files"][0], "source": "bin/App.elf", "destination": "APPS/sample/first.elf"},
@@ -172,3 +170,6 @@ if __name__ == "__main__": unittest.main()
         result = validate_recipe({**BASE, "files": files})
         self.assertEqual([item["source"] for item in result["files"]],
                          ["bin/shared.elf", "bin/shared.elf"])
+
+
+if __name__ == "__main__": unittest.main()
