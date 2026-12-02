@@ -238,3 +238,11 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Preserve intentional reuse of one exact source file for multiple destinations.
 - [x] Add positive and negative regression tests; destination collision and file/parent checks remain independently enforced.
 - [ ] Keep NEXUS recipe validation non-executing until separate PS2 storage, backup and recovery gates are satisfied.
+
+
+## 2026-12-02 — strict NEXUS recipe file-entry schema
+
+- [x] Reject unknown fields inside each file record instead of silently ignoring potentially executable or misleading metadata.
+- [x] Require source, destination and SHA-256 explicitly on every file record.
+- [x] Add regression coverage for unknown and missing per-file fields.
+- [ ] Keep recipes descriptive and non-executable; archive extraction, device writes and PS2 hardware validation remain separate implementation gates.
