@@ -214,3 +214,11 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Verify that exactly 4,096 file entries and 256 dependencies are accepted while the existing over-limit tests reject the next entry.
 - [x] Confirm the normalized result remains descriptive and non-executable at the maximum supported boundary.
 - [ ] Keep archive extraction, target storage writes, installer rollback and physical PS2 validation disabled pending separate acceptance gates.
+
+
+## 2026-12-02 — recipe file-tree conflict validation
+
+- [x] Reject a recipe whose archive source file is also used as a parent directory for another source entry.
+- [x] Reject destination plans where a file path is also a parent directory for another installed file.
+- [x] Add separate regression cases for source-tree and destination-tree conflicts; validation remains non-executing and does not write to PS2 storage.
+- [ ] Verify package inspection and staging against recovered original M5 sources, then run PCSX2 and physical PS2 checks separately.
