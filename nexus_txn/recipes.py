@@ -12,6 +12,7 @@ TARGETS = {"mc0", "mc1", "mass", "mmce", "pfs"}
 MAX_RECIPE_FILES = 4096
 MAX_DEPENDENCIES = 256
 MAX_PATH_LENGTH = 240
+ALLOWED_RECIPE_FIELDS = frozenset({"id", "version", "archive_format", "target", "files", "requires", "post_install"})
 PACKAGE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")
 VERSION_RE = re.compile(r"^\d+(?:\.\d+){0,2}(?:[-+][A-Za-z0-9.-]+)?$")
 
@@ -80,6 +81,10 @@ def _safe_package_id(value, field):
 def validate_recipe(recipe):
     """Validate a recipe schema and return a normalized, non-executable copy."""
     if not isinstance(recipe, dict): raise RecipeError("recipe must be an object")
+    unknown = set(recipe) - ALLOWED_RECIPE_FIELDS
+    if unknown:
+        names = ", ".join(sorted(str(name) for name in unknown))
+        raise RecipeError(f"unknown recipe fields: {names}")
     for field in ("id", "version", "archive_format", "target", "files"):
         if field not in recipe: raise RecipeError(f"missing recipe field: {field}")
     _safe_package_id(recipe["id"], "recipe id")
