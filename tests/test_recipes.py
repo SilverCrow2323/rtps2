@@ -42,6 +42,11 @@ class RecipeTests(unittest.TestCase):
         requires = [f"dependency-{index}" for index in range(MAX_DEPENDENCIES + 1)]
         with self.assertRaises(RecipeError): validate_recipe({**BASE, "requires": requires})
 
+    def test_dependency_budget_is_checked_before_validating_entries(self):
+        requires = ["runtime"] * MAX_DEPENDENCIES + [None]
+        with self.assertRaisesRegex(RecipeError, f"exceeds {MAX_DEPENDENCIES} dependencies"):
+            validate_recipe({**BASE, "requires": requires})
+
     def test_reject_overlong_source_and_destination_paths(self):
         long_path = "A" * (MAX_PATH_LENGTH + 1)
         for field in ("source", "destination"):
