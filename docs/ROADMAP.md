@@ -222,3 +222,11 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Reject destination plans where a file path is also a parent directory for another installed file.
 - [x] Add separate regression cases for source-tree and destination-tree conflicts; validation remains non-executing and does not write to PS2 storage.
 - [ ] Verify package inspection and staging against recovered original M5 sources, then run PCSX2 and physical PS2 checks separately.
+
+
+## 2026-12-02 — Staging cleanup root validation
+
+- [x] Apply the same no-symlink staging-root policy to cleanup that package staging already enforces.
+- [x] Require the cleanup root to exist and be a directory before resolving or deleting a staging child.
+- [x] Add regression coverage proving a symlink alias cannot authorize cleanup and a regular file cannot be used as the staging root.
+- Validation is host-side only; this does not enable writes to a PS2 device or claim physical-console testing.
