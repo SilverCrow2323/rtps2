@@ -172,8 +172,7 @@ class RecipeSourceCaseCollisionTests(unittest.TestCase):
                          ["bin/shared.elf", "bin/shared.elf"])
 
 
-if __name__ == "__main__": unittest.main()
-
+class RecipeFileSchemaTests(unittest.TestCase):
     def test_reject_unknown_recipe_file_fields(self):
         bad_file = {**BASE["files"][0], "execute": "shell"}
         with self.assertRaisesRegex(RecipeError, "unknown recipe file fields: execute"):
@@ -184,3 +183,5 @@ if __name__ == "__main__": unittest.main()
         with self.assertRaisesRegex(RecipeError, "missing recipe file fields: sha256"):
             validate_recipe({**BASE, "files": [bad_file]})
 
+
+if __name__ == "__main__": unittest.main()
