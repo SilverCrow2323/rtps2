@@ -160,3 +160,105 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 ## M6.16 next steps
 1. Connect game-library metadata to cover paths, add bounded image decoding and stable artwork keys, and route updates through the four-slot cache.
 2. Run the NEXUS ELF in PCSX2 and on PAL/NTSC hardware; record boot, display mode, controller mapping, atlas/cover appearance, frame pacing and input latency before increasing VRAM use.
+
+
+## 2026-11-30 — recipe path normalization gate
+
+- [x] Validate raw POSIX path components before normalization so repeated separators, dot segments, trailing separators, control characters and drive-style paths fail closed.
+- [x] Apply the same rule to archive source paths and install destination paths with regression coverage.
+- [ ] Keep recipe staging restricted to explicit host cache roots; native PS2 storage writes and installers remain disabled.
+- [ ] Verify the NEXUS ELF and UI on PCSX2, then repeat the storage-root checks on physical PS2 hardware.
+
+
+## 2026-11-30 — bounded package recipe input
+
+- [x] Bound recipe file entries and dependency declarations before transaction planning.
+- [x] Reject overlong source and destination paths before path normalization.
+- [x] Add regression tests for file-count, dependency-count and path-length limits.
+- [ ] Validate package recipes against recovered historical PS2 Store data; no console write path is enabled.
+
+
+## 2026-12-01 — portable recipe path validation
+
+- [x] Require source and destination paths to use NFC-normalized UTF-8.
+- [x] Reject Unicode control/format/surrogate characters, including invisible direction controls.
+- [x] Enforce the recipe path limit in UTF-8 bytes rather than Unicode code points.
+- [x] Add regression cases for bidi controls, C1 controls, decomposed Unicode and multibyte path lengths.
+- [ ] Keep recipe execution disabled until the separate console-side installer, rollback and physical-PS2 gates are complete.
+
+## 2026-12-01 — recipe schema fail-closed validation
+
+- [x] Reject non-string archive format, target and post-install enum values with `RecipeError` rather than leaking Python `TypeError` from set membership.
+- [x] Constrain recipe and dependency identifiers to portable package-ID syntax; reject path separators, whitespace and control characters.
+- [x] Treat dependency IDs as case-insensitively unique to avoid ambiguous resolver matches.
+- [x] Add host regressions for each invalid type and identifier class.
+- [ ] Keep recipe validation non-executing; target filesystem and PS2 device writes remain separate, disabled release gates.
+
+
+## 2026-12-01 — recipe identity and version validation
+
+- [x] Require package versions to use a bounded dotted numeric form with an optional explicit suffix.
+- [x] Reject self-dependencies case-insensitively so a recipe cannot declare an unsatisfiable dependency on itself.
+- [x] Add host regressions for malformed versions and self-dependency.
+- [ ] Keep recipes descriptive and non-executable; hardware installation and real OPL/Neutrino hand-off remain separate validation gates.
+
+
+## 2026-12-01 — invalid UTF-8 recipe path regression
+
+- [x] Add source/destination path coverage for isolated Unicode surrogate code points; invalid UTF-8 is converted into a typed RecipeError.
+- [x] Preserve the non-executable recipe contract: validation still does not extract archives or write PS2 storage.
+- [ ] Validate recovered historical package metadata and continue PCSX2/physical-PS2 boot, storage and controller gates separately.
+
+## 2026-12-01 — recipe limit boundary acceptance
+
+- [x] Verify that exactly 4,096 file entries and 256 dependencies are accepted while the existing over-limit tests reject the next entry.
+- [x] Confirm the normalized result remains descriptive and non-executable at the maximum supported boundary.
+- [ ] Keep archive extraction, target storage writes, installer rollback and physical PS2 validation disabled pending separate acceptance gates.
+
+
+## 2026-12-02 — recipe file-tree conflict validation
+
+- [x] Reject a recipe whose archive source file is also used as a parent directory for another source entry.
+- [x] Reject destination plans where a file path is also a parent directory for another installed file.
+- [x] Add separate regression cases for source-tree and destination-tree conflicts; validation remains non-executing and does not write to PS2 storage.
+- [ ] Verify package inspection and staging against recovered original M5 sources, then run PCSX2 and physical PS2 checks separately.
+
+
+## 2026-12-02 — Staging cleanup root validation
+
+- [x] Apply the same no-symlink staging-root policy to cleanup that package staging already enforces.
+- [x] Require the cleanup root to exist and be a directory before resolving or deleting a staging child.
+- [x] Add regression coverage proving a symlink alias cannot authorize cleanup and a regular file cannot be used as the staging root.
+- Validation is host-side only; this does not enable writes to a PS2 device or claim physical-console testing.
+
+
+## 2026-12-02 — cross-platform source-path ambiguity
+
+- [x] Reject source archive paths that differ only by case, preventing ambiguous lookup on case-insensitive host filesystems.
+- [x] Preserve intentional reuse of one exact source file for multiple destinations.
+- [x] Add positive and negative regression tests; destination collision and file/parent checks remain independently enforced.
+- [ ] Keep NEXUS recipe validation non-executing until separate PS2 storage, backup and recovery gates are satisfied.
+
+
+## 2026-12-02 — strict NEXUS recipe file-entry schema
+
+- [x] Reject unknown fields inside each file record instead of silently ignoring potentially executable or misleading metadata.
+- [x] Require source, destination and SHA-256 explicitly on every file record.
+- [x] Add regression coverage for unknown and missing per-file fields.
+- [ ] Keep recipes descriptive and non-executable; archive extraction, device writes and PS2 hardware validation remain separate implementation gates.
+
+
+## 2026-12-02 — portable recipe path components
+
+- [x] Reject Windows-reserved device-name components and names ending in a dot or space so package paths remain unambiguous across host filesystems.
+- [x] Bound recipe paths to 32 components in addition to the existing 240-byte UTF-8 ceiling.
+- [x] Add negative fixtures for reserved names, trailing dot/space and excessive nesting, plus a positive ordinary-name case.
+- [ ] Keep recipe validation non-executing; verify archive staging and PCSX2/physical PS2 behavior as separate release gates.
+
+
+## 2026-12-02 — Payload source symlink boundary
+
+- [x] Walk every payload source path component with lstat before accepting the source file.
+- [x] Reject symlinked files, symlinked parent directories and non-regular final payload objects.
+- [x] Add host regressions for both a linked payload file and a linked payload parent directory.
+- [ ] Keep the host transaction simulator separate from physical PS2/FileXio validation; no real target write is implied.
