@@ -132,6 +132,27 @@ class RecipeTests(unittest.TestCase):
         with self.assertRaisesRegex(RecipeError, "destination file path conflicts with parent path"):
             validate_recipe({**BASE, "files": files})
 
+
+
+class RecipeSourceCaseCollisionTests(unittest.TestCase):
+    def test_reject_source_paths_that_only_differ_by_case(self):
+        files = [
+            {**BASE["files"][0], "source": "bin/App.elf", "destination": "APPS/sample/first.elf"},
+            {**BASE["files"][0], "source": "bin/app.elf", "destination": "APPS/sample/second.elf"},
+        ]
+        with self.assertRaisesRegex(RecipeError, "source contains case-colliding paths"):
+            validate_recipe({**BASE, "files": files})
+
+    def test_exact_source_reuse_for_multiple_destinations_remains_allowed(self):
+        files = [
+            {**BASE["files"][0], "source": "bin/shared.elf", "destination": "APPS/sample/first.elf"},
+            {**BASE["files"][0], "source": "bin/shared.elf", "destination": "APPS/sample/second.elf"},
+        ]
+        result = validate_recipe({**BASE, "files": files})
+        self.assertEqual([item["source"] for item in result["files"]],
+                         ["bin/shared.elf", "bin/shared.elf"])
+
+
 if __name__ == "__main__": unittest.main()
 
 
