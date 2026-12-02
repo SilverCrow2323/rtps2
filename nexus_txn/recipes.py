@@ -58,6 +58,19 @@ def _reject_file_parent_collisions(paths, field):
                 )
 
 
+def _reject_case_colliding_source_paths(paths):
+    """Reject source names that differ only by case across host filesystems."""
+    seen = {}
+    for value in paths:
+        folded = value.casefold()
+        previous = seen.get(folded)
+        if previous is not None and previous != value:
+            raise RecipeError(
+                f"source contains case-colliding paths: {previous} and {value}"
+            )
+        seen[folded] = value
+
+
 def _safe_package_id(value, field):
     if not isinstance(value, str) or not PACKAGE_ID.fullmatch(value):
         raise RecipeError(f"{field} must be a safe package identifier")
@@ -95,6 +108,7 @@ def validate_recipe(recipe):
         normalized.append({"source": source.as_posix(), "destination": destination.as_posix(), "sha256": digest.lower()})
     _reject_file_parent_collisions(source_paths, "source")
     _reject_file_parent_collisions(destination_paths, "destination")
+    _reject_case_colliding_source_paths(source_paths)
     requires = recipe.get("requires", [])
     if not isinstance(requires, list):
         raise RecipeError("requires must be a list of non-empty package IDs")
