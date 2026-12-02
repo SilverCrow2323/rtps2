@@ -126,8 +126,9 @@ def validate_recipe(recipe):
     requires = recipe.get("requires", [])
     if not isinstance(requires, list):
         raise RecipeError("requires must be a list of non-empty package IDs")
+    if len(requires) > MAX_DEPENDENCIES:
+        raise RecipeError(f"recipe exceeds {MAX_DEPENDENCIES} dependencies")
     requires = [_safe_package_id(value, "dependency ID") for value in requires]
-    if len(requires) > MAX_DEPENDENCIES: raise RecipeError(f"recipe exceeds {MAX_DEPENDENCIES} dependencies")
     if len({value.casefold() for value in requires}) != len(requires): raise RecipeError("requires contains duplicate package IDs")
     if recipe["id"].casefold() in {value.casefold() for value in requires}: raise RecipeError("recipe cannot depend on itself")
     post = recipe.get("post_install", "manual-review")
