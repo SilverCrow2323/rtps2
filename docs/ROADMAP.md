@@ -230,3 +230,11 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Require the cleanup root to exist and be a directory before resolving or deleting a staging child.
 - [x] Add regression coverage proving a symlink alias cannot authorize cleanup and a regular file cannot be used as the staging root.
 - Validation is host-side only; this does not enable writes to a PS2 device or claim physical-console testing.
+
+
+## 2026-12-02 — cross-platform source-path ambiguity
+
+- [x] Reject source archive paths that differ only by case, preventing ambiguous lookup on case-insensitive host filesystems.
+- [x] Preserve intentional reuse of one exact source file for multiple destinations.
+- [x] Add positive and negative regression tests; destination collision and file/parent checks remain independently enforced.
+- [ ] Keep NEXUS recipe validation non-executing until separate PS2 storage, backup and recovery gates are satisfied.
