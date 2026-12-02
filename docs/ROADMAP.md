@@ -246,3 +246,11 @@ No automatic bootloader/OSDSYS/FMCB/FHDB/OpenTuna/FunTuna/PS2BBL/PSBBN replaceme
 - [x] Require source, destination and SHA-256 explicitly on every file record.
 - [x] Add regression coverage for unknown and missing per-file fields.
 - [ ] Keep recipes descriptive and non-executable; archive extraction, device writes and PS2 hardware validation remain separate implementation gates.
+
+
+## 2026-12-02 — portable recipe path components
+
+- [x] Reject Windows-reserved device-name components and names ending in a dot or space so package paths remain unambiguous across host filesystems.
+- [x] Bound recipe paths to 32 components in addition to the existing 240-byte UTF-8 ceiling.
+- [x] Add negative fixtures for reserved names, trailing dot/space and excessive nesting, plus a positive ordinary-name case.
+- [ ] Keep recipe validation non-executing; verify archive staging and PCSX2/physical PS2 behavior as separate release gates.
